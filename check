@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+# Offline check for ach-file-check: unit tests, then the CLI on the committed sample files.
+set -u
+cd "$(dirname "$0")" || exit 1
+export PYTHONDONTWRITEBYTECODE=1
+fail=0
+python3 -B -m unittest discover -s tests -t . || fail=1
+run() { python3 -B -m ach_file_check "$@" >/dev/null 2>&1; }
+run samples/valid-10.ach || { echo "expected exit 0 for samples/valid-10.ach"; fail=1; }
+run samples/valid-9-plus-fill.ach || { echo "expected exit 0 for samples/valid-9-plus-fill.ach"; fail=1; }
+run samples/no-fill-line.ach; [ $? -eq 1 ] || { echo "expected exit 1 for samples/no-fill-line.ach"; fail=1; }
+run --padding optional samples/no-fill-line.ach || { echo "expected exit 0 for samples/no-fill-line.ach with --padding optional"; fail=1; }
+run samples/bad-totals.ach; [ $? -eq 1 ] || { echo "expected exit 1 for samples/bad-totals.ach"; fail=1; }
+if [ $fail -eq 0 ]; then echo "check: ok"; else echo "check: FAILED"; fail=1; fi
+exit $fail
